@@ -1,0 +1,249 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPACE BATTLE ONLINE</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;background:#050817;color:white;
+  font-family:Arial,sans-serif;text-align:center
+}
+h1{color:#65eaff;margin:15px 0}
+#status{color:#7cffb2;font-size:14px}
+canvas{
+  width:96%;max-width:900px;height:auto;
+  background:#080f2b;border:2px solid #2778a9;
+  border-radius:12px;touch-action:none
+}
+button,input{
+  padding:12px;border-radius:10px;
+  border:1px solid #347ba8;background:#14274b;
+  color:white;font-size:16px
+}
+button{cursor:pointer;background:#087cae}
+.controls{
+  display:flex;justify-content:center;
+  gap:10px;margin:12px;flex-wrap:wrap
+}
+.controls button{width:65px;height:55px}
+.info{margin:10px}
+</style>
+</head>
+<body>
+
+<h1>🚀 SPACE BATTLE ONLINE</h1>
+<div id="status">กำลังเชื่อมต่อ...</div>
+
+<div class="controls">
+<input id="name" maxlength="14" value="นักบิน" placeholder="ชื่อนักบิน">
+<button onclick="rename()">ตั้งชื่อ</button>
+</div>
+
+<canvas id="game" width="900" height="600"></canvas>
+
+<div class="info">
+คะแนน: <b id="score">0</b> |
+ผู้เล่น: <b id="count">0</b>
+</div>
+
+<div class="controls">
+<button id="left">↶</button>
+<button id="forward">⬆</button>
+<button id="right">↷</button>
+<button id="fire">ยิง</button>
+</div>
+
+<p>มือถือ: ใช้ปุ่มด้านล่าง</p>
+<p>คอม: W เดินหน้า / A-D หมุน / Space ยิง</p>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket=io();
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+let id=null;
+let players={};
+let shots=[];
+let keys={};
+let touch={};
+let score=0;
+let lastShot=0;
+
+const me={
+ x:450,y:300,angle:-Math.PI/2,
+ color:"#54eaff",name:"นักบิน"
+};
+
+const stars=Array.from({length:120},()=>({
+ x:Math.random()*900,
+ y:Math.random()*600,
+ r:Math.random()*2
+}));
+
+socket.on("connect",()=>{
+ document.getElementById("status").textContent=
+ "🟢 เชื่อมต่อเซิร์ฟเวอร์แล้ว";
+});
+
+socket.on("disconnect",()=>{
+ document.getElementById("status").textContent=
+ "🔴 ขาดการเชื่อมต่อ";
+});
+
+socket.on("welcome",data=>{
+ id=data.id;
+});
+
+socket.on("players",list=>{
+ players={};
+ list.forEach(p=>{
+  if(p.id!==id)players[p.id]=p;
+  else me.color=p.color;
+ });
+ document.getElementById("count").textContent=list.length;
+});
+
+socket.on("playerMoved",p=>{
+ if(p.id!==id)players[p.id]=p;
+});
+
+socket.on("shot",s=>{
+ shots.push({
+  x:s.x,y:s.y,angle:s.angle,life:55
+ });
+});
+
+function rename(){
+ me.name=document.getElementById("name").value.trim()||"นักบิน";
+}
+
+function sendMove(){
+ socket.emit("move",{
+  x:me.x,y:me.y,
+  angle:me.angle,name:me.name
+ });
+}
+
+function shoot(){
+ if(Date.now()-lastShot<250)return;
+ lastShot=Date.now();
+
+ const x=me.x+Math.cos(me.angle)*23;
+ const y=me.y+Math.sin(me.angle)*23;
+
+ shots.push({x,y,angle:me.angle,life:55});
+ socket.emit("shoot",{x,y,angle:me.angle});
+}
+
+["left","right","forward","fire"].forEach(key=>{
+ const btn=document.getElementById(key);
+
+ btn.addEventListener("pointerdown",e=>{
+  e.preventDefault();
+  touch[key]=true;
+ });
+
+ ["pointerup","pointerleave","pointercancel"].forEach(ev=>{
+  btn.addEventListener(ev,e=>{
+   e.preventDefault();
+   touch[key]=false;
+  });
+ });
+});
+
+document.addEventListener("keydown",e=>{
+ keys[e.code]=true;
+ if(["Space","ArrowUp","ArrowLeft","ArrowRight"].includes(e.code))
+ e.preventDefault();
+});
+
+document.addEventListener("keyup",e=>{
+ keys[e.code]=false;
+});
+
+function ship(p){
+ ctx.save();
+ ctx.translate(p.x,p.y);
+ ctx.rotate(p.angle);
+
+ ctx.beginPath();
+ ctx.moveTo(25,0);
+ ctx.lineTo(-15,-12);
+ ctx.lineTo(-8,0);
+ ctx.lineTo(-15,12);
+ ctx.closePath();
+
+ ctx.fillStyle=p.color;
+ ctx.shadowColor=p.color;
+ ctx.shadowBlur=15;
+ ctx.fill();
+ ctx.restore();
+
+ ctx.shadowBlur=0;
+ ctx.fillStyle="white";
+ ctx.font="14px Arial";
+ ctx.textAlign="center";
+ ctx.fillText(p.name||"นักบิน",p.x,p.y-25);
+}
+
+function draw(){
+ ctx.clearRect(0,0,900,600);
+ ctx.fillStyle="#070d24";
+ ctx.fillRect(0,0,900,600);
+
+ ctx.fillStyle="white";
+ stars.forEach(s=>{
+  ctx.globalAlpha=.7;
+  ctx.fillRect(s.x,s.y,s.r,s.r);
+ });
+ ctx.globalAlpha=1;
+
+ Object.values(players).forEach(ship);
+ ship(me);
+
+ shots.forEach(s=>{
+  ctx.fillStyle="#ffe27a";
+  ctx.beginPath();
+  ctx.arc(s.x,s.y,4,0,Math.PI*2);
+  ctx.fill();
+ });
+
+ requestAnimationFrame(draw);
+}
+
+function update(){
+ if(keys.KeyA||keys.ArrowLeft||touch.left)
+ me.angle-=.07;
+
+ if(keys.KeyD||keys.ArrowRight||touch.right)
+ me.angle+=.07;
+
+ if(keys.KeyW||keys.ArrowUp||touch.forward){
+  me.x+=Math.cos(me.angle)*3;
+  me.y+=Math.sin(me.angle)*3;
+ }
+
+ me.x=Math.max(20,Math.min(880,me.x));
+ me.y=Math.max(20,Math.min(580,me.y));
+
+ if(keys.Space||touch.fire)shoot();
+
+ shots=shots.filter(s=>s.life-->0);
+ shots.forEach(s=>{
+  s.x+=Math.cos(s.angle)*7;
+  s.y+=Math.sin(s.angle)*7;
+ });
+
+ sendMove();
+ setTimeout(update,33);
+}
+
+draw();
+update();
+</script>
+</body>
+</html>
