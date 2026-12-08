@@ -1,2 +1,30 @@
-# space-battle-onlin
-Space Battle Online Multiplayer Shooter Game
+# SPACE BATTLE ONLINE
+
+เกมยิงยานอวกาศออนไลน์แบบผู้เล่นหลายคน สร้างด้วย Node.js, Express และ Socket.IO
+
+## ทดลองเล่นในเครื่อง
+1. ติดตั้ง Node.js รุ่น LTS จาก https://nodejs.org
+2. แตกไฟล์ ZIP แล้วเปิดโฟลเดอร์ `space-battle-online`
+3. เปิด Terminal ในโฟลเดอร์ แล้วรัน:
+   ```bash
+   npm install
+   npm start
+   ```
+4. เปิด http://localhost:3000 ในเบราว์เซอร์
+5. ถ้าจะทดสอบหลายคนในเครื่องเดียว ให้เปิดหลายแท็บ
+
+## ให้เพื่อนเล่นผ่านอินเทอร์เน็ต
+ต้องนำโปรเจกต์นี้ไป Deploy บนบริการโฮสต์ที่รองรับ Node.js และ WebSocket เช่น Render หรือ Railway:
+- อัปโหลดโฟลเดอร์โปรเจกต์ไปยัง GitHub
+- สร้าง Web Service จาก repository
+- Build command: `npm install`
+- Start command: `npm start`
+- ใช้ URL HTTPS ที่บริการสร้างให้ แล้วส่งลิงก์นั้นให้เพื่อน
+
+## ปุ่มควบคุม
+- W หรือ ↑ : เดินหน้า
+- A / D หรือ ← / → : หมุนยาน
+- Space : ยิง
+- มือถือ: ใช้ปุ่มบนหน้าจอ
+
+หมายเหตุ: นี่เป็นต้นแบบเกมสำหรับทดลองเล่น ระบบคะแนนและการชนยังคำนวณที่ฝั่งผู้เล่น จึงยังไม่เหมาะกับการแข่งขันจริงจังหรือระบบป้องกันการโกง
